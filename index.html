@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnet de Réalisations — Boris</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Barre de navigation -->
+  <header class="navbar">
+    <div class="nav-brand" onclick="resetAndHome()">
+      <div class="logo-icon">
+        <i class="fa-solid fa-book-bible"></i>
+      </div>
+      <div>
+        <h1>Parole & Réalisations</h1>
+        <span>Carnet d'étude biblique de Boris</span>
+      </div>
+    </div>
+
+    <nav class="nav-actions">
+      <button class="btn btn-ghost" onclick="resetAndHome()">
+        <i class="fa-solid fa-house"></i> Accueil
+      </button>
+      <button class="btn btn-outline" onclick="exportData()">
+        <i class="fa-solid fa-floppy-disk"></i> Sauvegarder
+      </button>
+      <label class="btn btn-outline file-label" title="Importer un fichier JSON">
+        <i class="fa-solid fa-file-import"></i> Importer
+        <input type="file" id="importInput" accept=".json" onchange="importData(event)" hidden />
+      </label>
+      <button class="btn btn-primary" onclick="openFormModal()">
+        <i class="fa-solid fa-plus"></i> Ajouter une réalisation
+      </button>
+    </nav>
+  </header>
+
+  <!-- Bannière Hero -->
+  <section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <p class="hero-verse">« Ta parole est une lampe à mes pieds, et une lumière sur mon sentier. » — Psaumes 119:105</p>
+      <h2>Retrace chaque révélation, du premier jour à aujourd'hui</h2>
+      <p class="hero-sub">Recherche par mot-clé, verset, date ou thème. Toutes tes notes sont filtrables et sauvegardables localement.</p>
+      <div class="stats-bar">
+        <div class="stat-pill"><i class="fa-solid fa-scroll"></i> <span id="statTotal">0</span> fiches</div>
+        <div class="stat-pill"><i class="fa-solid fa-filter"></i> <span id="statVisible">0</span> affichées</div>
+        <div class="stat-pill"><i class="fa-solid fa-calendar-check"></i> Du 29/11/2026 à aujourd'hui</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Panneau de Recherche & Filtres avancés -->
+  <main class="container">
+    <section class="filters-panel glass">
+      <div class="filters-row">
+        <div class="input-group search-group">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Rechercher par titre, mot-clé, verset (ex: Luciel, Judas, semence, Jean 17:17)..."
+            oninput="applyFilters()"
+          />
+          <button class="clear-x" id="clearSearchBtn" onclick="clearSearch()" title="Effacer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="input-group">
+          <i class="fa-solid fa-tag"></i>
+          <select id="themeFilter" onchange="applyFilters()">
+            <option value="all">Tous les thèmes</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <i class="fa-solid fa-sort"></i>
+          <select id="sortFilter" onchange="applyFilters()">
+            <option value="oldest">Premier → Dernier (chronologique)</option>
+            <option value="newest">Dernier → Premier (plus récent)</option>
+            <option value="title-asc">Titre (A → Z)</option>
+            <option value="title-desc">Titre (Z → A)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filters-row secondary">
+        <div class="input-group">
+          <i class="fa-solid fa-calendar-days"></i>
+          <input type="date" id="dateFrom" onchange="applyFilters()" title="Date de début" />
+        </div>
+        <span class="date-sep">à</span>
+        <div class="input-group">
+          <i class="fa-solid fa-calendar-days"></i>
+          <input type="date" id="dateTo" onchange="applyFilters()" title="Date de fin" />
+        </div>
+
+        <button class="btn btn-sm btn-ghost" onclick="quickFilter('first')">
+          <i class="fa-solid fa-backward-step"></i> Première fiche
+        </button>
+        <button class="btn btn-sm btn-ghost" onclick="quickFilter('last')">
+          <i class="fa-solid fa-forward-step"></i> Dernière fiche
+        </button>
+        <button class="btn btn-sm btn-danger-soft" onclick="resetFilters()">
+          <i class="fa-solid fa-rotate-left"></i> Réinitialiser les filtres
+        </button>
+      </div>
+    </section>
+
+    <!-- Grille des fiches -->
+    <section id="cardsGrid" class="cards-grid"></section>
+
+    <!-- Message si aucun résultat -->
+    <div id="emptyState" class="empty-state hidden">
+      <i class="fa-solid fa-compass"></i>
+      <h3>Aucune réalisation trouvée</h3>
+      <p>Essaie d'autres mots-clés ou réinitialise tes filtres.</p>
+      <button class="btn btn-primary" onclick="resetFilters()">Tout afficher</button>
+    </div>
+  </main>
+
+  <!-- Modal Lecture complète d'une fiche -->
+  <div id="viewModal" class="modal hidden" onclick="closeOnBackdrop(event, 'viewModal')">
+    <div class="modal-card modal-large">
+      <button class="modal-close" onclick="closeModal('viewModal')"><i class="fa-solid fa-xmark"></i></button>
+      <div id="viewModalContent"></div>
+    </div>
+  </div>
+
+  <!-- Modal Formulaire Ajout / Modification -->
+  <div id="formModal" class="modal hidden" onclick="closeOnBackdrop(event, 'formModal')">
+    <div class="modal-card">
+      <button class="modal-close" onclick="closeModal('formModal')"><i class="fa-solid fa-xmark"></i></button>
+      <h2 id="formTitle"><i class="fa-solid fa-feather-pointed"></i> Nouvelle réalisation</h2>
+      <form id="realisationForm" onsubmit="saveRealisation(event)">
+        <input type="hidden" id="editId" />
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Date *</label>
+            <input type="date" id="fDate" required />
+          </div>
+          <div class="form-field">
+            <label>Auteur</label>
+            <input type="text" id="fAuthor" value="Boris" required />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Titre de la réalisation *</label>
+          <input type="text" id="fTitle" placeholder="Ex: Le secret de l'agriculture céleste" required />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Thème / Catégorie</label>
+            <input type="text" id="fTheme" placeholder="Ex: Paraboles, Les deux dieux, Genèse..." required />
+          </div>
+          <div class="form-field">
+            <label>Mots-clés (séparés par des virgules)</label>
+            <input type="text" id="fKeywords" placeholder="semence, blé, ivraie, discernement" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>❤️ Ma réalisation / Ce qui m'a marqué *</label>
+          <textarea id="fRealisation" rows="5" required placeholder="Écris ce que tu as compris et retenu..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label>✨ Ce que je souhaite changer après cette leçon</label>
+          <textarea id="fChange" rows="2" placeholder="Tes actions concrètes..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label>📖 Verset(s) marquant(s)</label>
+          <input type="text" id="fVerses" placeholder="Ex: Jean 17:17, Romains 1:20" />
+        </div>
+
+        <div class="form-field">
+          <label>💖 Comment ai-je ressenti le cœur de Dieu ?</label>
+          <textarea id="fHeart" rows="2" placeholder="Ce que tu as ressenti..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label>🧐 Mes questions / Ce que je n'ai pas compris</label>
+          <textarea id="fQuestions" rows="3" placeholder="Une question par ligne..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('formModal')">Annuler</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-check"></i> Enregistrer la fiche
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bouton retour en haut -->
+  <button id="scrollTopBtn" class="scroll-top" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Retour en haut">
+    <i class="fa-solid fa-arrow-up"></i>
+  </button>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <footer class="footer">
+    <p>© 2026 — Carnet de Réalisations Bibliques de <strong>Boris</strong> • Construit pour GitHub Pages</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
